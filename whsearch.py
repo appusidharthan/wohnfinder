@@ -323,10 +323,9 @@ DISTRICT_CENTROIDS = {  # coarse fallback when an ad hides its exact address
     "1190": (48.2500, 16.3300), "1200": (48.2300, 16.3650), "1210": (48.2560, 16.4200),
     "1220": (48.2400, 16.4300), "1230": (48.1560, 16.3900),
 }
-DISTRICT_BY_NR = {str(int(pc[:-2])): v for pc, v in DISTRICT_CENTROIDS.items()}
-AREA_ID_TO_POSTCODE = {  # willhaben region ids discovered so far (districts)
-    "117232": "1100", "117241": "1190", "117243": "1210", "117244": "1220",
-}
+DISTRICT_BY_NR = {str(int(pc[1:3])): v for pc, v in DISTRICT_CENTROIDS.items()}  # "1190" -> "19"
+# willhaben Vienna district region ids are 117222 + district number (117223 = 1., 117244 = 22.)
+AREA_ID_TO_POSTCODE = {str(117222 + n): f"1{n:02d}0" for n in range(1, 24)}
 TRANSITOUS = "https://api.transitous.org/api/v2/plan"
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
 
@@ -390,7 +389,9 @@ def listing_coords(ad_id):
 def transit_route(frm, to, depart=None, arrival=None):
     """Public-transit route via the public MOTIS instance (transitous, covers Austria)."""
     q = {"fromPlace": f"{frm[0]:.5f},{frm[1]:.5f}", "toPlace": f"{to[0]:.5f},{to[1]:.5f}",
-         "by": "TRANSIT"}
+         "by": "TRANSIT",
+         # ~4x faster on the public instance, same best duration
+         "detailedTransfers": "false", "searchWindow": "900", "numItineraries": "1"}
     if arrival:
         q["timeMode"] = "ARRIVE"
         q["time"] = arrival

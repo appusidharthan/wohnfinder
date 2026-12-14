@@ -194,7 +194,7 @@ def listing_detail(ad_id):
     details = page.get("props", {}).get("pageProps", {}).get("advertDetails", {})
     attrs = {a["name"]: a["values"] for a in details.get("attributes", {}).get("attribute", []) if a.get("values")}
     def one(k): return attrs.get(k, [None])[0]
-    addr = details.get("advertAddressDetails", {})
+    addr = details.get("advertAddressDetails") or {}
     location = addr.get("postalName") or "".join(addr.get("addressLines", {}).get("value", []))
     or_none = lambda v: None if v in (None, "") else v
     price = one("RENTAL_PRICE/PER_MONTH_FOR_DISPLAY") or one("PRICE_FOR_DISPLAY") or one("PRICE")
@@ -369,9 +369,9 @@ def listing_coords(ad_id):
         html = r.read().decode("utf-8", "replace")
     m = re.search(r'<script id="__NEXT_DATA__" type="application/json"[^>]*>(.*?)</script>', html, re.S)
     det = json.loads(m.group(1))["props"]["pageProps"]["advertDetails"]
-    attrs = {a["name"]: a["values"] for a in det["attributes"]["attribute"]}
+    attrs = {a["name"]: a["values"] for a in det["attributes"]["attribute"] if a.get("values")}
     coords = attrs.get("COORDINATES", [None])[0]
-    where = attrs.get("LOCATION", [None])[0] or det.get("advertAddressDetails", {}).get("postalName") or "?"
+    where = attrs.get("LOCATION", [None])[0] or (det.get("advertAddressDetails") or {}).get("postalName") or "?"
     if coords:
         lat, lon = (float(x) for x in coords.split(","))
         return lat, lon, False, where
